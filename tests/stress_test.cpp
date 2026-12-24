@@ -1,4 +1,5 @@
 #include "fifo_cache.hpp"
+#include "lfu_cache.hpp"
 #include "lru_cache.hpp"
 #include <iostream>
 #include <stdexcept>
@@ -7,9 +8,12 @@
 constexpr int capacity = 10'000;
 constexpr int hot = 1'000;
 constexpr int batches = 100;
+static_assert(capacity % hot == 0 && capacity >= 2 * hot);
+
+enum class Policy { FIFO, LRU, LFU };
 
 template<class Cache>
-void run(const char* name, bool refresh_on_read) {
+void run(const char* name, Policy policy) {
     Cache cache(capacity);
     int requests = 0;
     int hits = 0;
@@ -26,14 +30,18 @@ void run(const char* name, bool refresh_on_read) {
         if (cache.size() > capacity) throw std::runtime_error("Capacity exceeded");
     };
 
+    int retained = 0;
     for (int batch = 0; batch < batches; ++batch) {
         const int base = batch * (capacity + hot);
-        // Fill with fresh keys, then revisit the oldest 10%.
+        // LFU retains each previous batch's promoted keys. Once fewer than
+        // two hot groups fit, even the second revisit misses.
+        const bool first_hit = retained == 0;
+        const bool second_hit = policy != Policy::FIFO && capacity - retained >= 2 * hot;
         for (int i = 0; i < capacity; ++i) request(base + i, false);
-        for (int i = 0; i < hot; ++i) request(base + i, true);
-        // New keys displace those revisited keys only under FIFO.
+        for (int i = 0; i < hot; ++i) request(base + i, first_hit);
         for (int i = 0; i < hot; ++i) request(base + capacity + i, false);
-        for (int i = 0; i < hot; ++i) request(base + i, refresh_on_read);
+        for (int i = 0; i < hot; ++i) request(base + i, second_hit);
+        if (policy == Policy::LFU && second_hit) retained += hot;
         if (cache.size() != capacity) throw std::runtime_error("Unexpected size");
     }
     std::cout << name << " passed | requests " << requests << " | hits " << hits
@@ -41,6 +49,7 @@ void run(const char* name, bool refresh_on_read) {
 }
 
 int main() {
-    run<FifoCache>("FIFO", false);
-    run<LruCache>("LRU", true);
+    run<FifoCache>("FIFO", Policy::FIFO);
+    run<LruCache>("LRU", Policy::LRU);
+    run<LfuCache>("LFU", Policy::LFU);
 }
