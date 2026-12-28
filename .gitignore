@@ -2,6 +2,7 @@
 *.exe
 *.o
 /results.csv
+__pycache__/
 
 # Personal study and interview preparation
 /LEARN.md

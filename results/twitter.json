@@ -1,0 +1,36 @@
+{
+  "revision": "1c503676d6972d4394a360e09162149a6c00f516",
+  "clusters": {
+    "017": {
+      "operations": {
+        "get": 995844,
+        "gets": 926,
+        "cas": 863,
+        "add": 960,
+        "set": 1407
+      },
+      "records": 1000000,
+      "reads": 996770,
+      "distinct_keys": 99997,
+      "first_read_second": 0,
+      "last_read_second": 1384,
+      "trace_sha256": "672378a528deae1dba548b8ebbc45bf95a55a9b674f8a53e423d74efb9afcffc"
+    },
+    "052": {
+      "operations": {
+        "get": 892847,
+        "add": 44794,
+        "gets": 28696,
+        "cas": 25213,
+        "delete": 8338,
+        "set": 112
+      },
+      "records": 1000000,
+      "reads": 921543,
+      "distinct_keys": 246291,
+      "first_read_second": 0,
+      "last_read_second": 58,
+      "trace_sha256": "18cba2ce3178b68147b4eaa179f8d0ec8474120256f7aea45a65e271a685ed93"
+    }
+  }
+}

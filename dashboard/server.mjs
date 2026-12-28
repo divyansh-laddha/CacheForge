@@ -9,7 +9,7 @@ const run = promisify(execFile);
 const binary = resolve(process.argv[2] || (process.platform === 'win32' ? 'cacheforge.exe' : 'build/cacheforge'));
 const port = 4173;
 const host = '127.0.0.1:' + port;
-const files = { '/': 'index.html', '/app.js': 'app.js', '/sample.js': 'sample.js', '/style.css': 'style.css' };
+const files = { '/': 'index.html', '/app.js': 'app.js', '/sample.js': 'sample.js', '/twitter.js': 'twitter.js', '/style.css': 'style.css' };
 let busy = false;
 createServer(async (req, res) => {
   function send(code, body, type = 'text/plain') {

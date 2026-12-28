@@ -2,7 +2,7 @@
 
 CacheForge is a C++17 cache simulator and benchmark dashboard. Replay the same request stream through four eviction policies, vary capacity and compare the results with Belady’s offline optimum.
 
-![CacheForge comparing four policies on a shifting hotspot](dashboard/preview.png)
+![CacheForge comparing four policies on Twitter cluster 17](dashboard/preview.png)
 
 ## Quick start
 
@@ -18,7 +18,45 @@ g++ -std=c++17 -pthread -O2 -Wall -Wextra -pedantic -Iinclude src/main.cpp -o ca
 node dashboard/server.mjs
 ```
 
-Visit [127.0.0.1:4173](http://127.0.0.1:4173/) and select **Run benchmark**. The local server runs the C++ executable for all four workloads at seven capacities. Stop it with Ctrl+C. No package installation is required for the server.
+Visit [127.0.0.1:4173](http://127.0.0.1:4173/) and select **Run benchmark** to generate a new synthetic run. The local server runs the C++ executable for all four synthetic workloads at seven capacities. Stop it with Ctrl+C. No package installation is required for the server.
+
+## Twitter production trace replay
+
+The dashboard opens on a recorded replay of two March 2020 samples. Switch between **Cluster 17** and **Cluster 52** in the workload menu. The complete [40 benchmark rows](results/twitter.csv) and [trace metadata](results/twitter.json) are available offline.
+
+| Sample | Source records | GET and GETS requests | Unique read keys | Read time range |
+| --- | ---: | ---: | ---: | ---: |
+| Cluster 17 | 1,000,000 | 996,770 | 99,997 | 0–1,384 s |
+| Cluster 52 | 1,000,000 | 921,543 | 246,291 | 0–58 s |
+
+### Results at 4,096 entries
+
+| Policy | Cluster 17 hit rate | Cluster 17 ns/req | Cluster 52 hit rate | Cluster 52 ns/req |
+| --- | ---: | ---: | ---: | ---: |
+| FIFO | 55.19% | 118.5 | 46.16% | 110.5 |
+| LRU | 60.73% | 125.5 | 48.97% | 141.5 |
+| LFU | **63.67%** | 216.2 | 35.76% | 218.9 |
+| Aged LFU | 63.40% | 248.6 | **50.67%** | 257.1 |
+| Belady offline bound | 76.73% | — | 62.93% | — |
+
+LFU led on cluster 17 at every tested capacity, while aged LFU led on cluster 52. At 4,096 slots, aging produced 137,413 additional hits on cluster 52 and 2,666 fewer on cluster 17. On cluster 52 it also took 38.2 ns more per request than standard LFU in this run. The timings measure the cache loop alone and exclude any cost of fetching missed objects.
+
+### Reproduce the Twitter run
+
+Build the executable first. With Python 3.9+ and its standard library, run the following commands from the repository root, or choose **CacheForge: Twitter benchmark** in VS Code on Windows.
+
+```powershell
+python scripts/twitter.py --binary ./cacheforge.exe
+python -m unittest discover -s tests -p "test_twitter.py"
+```
+
+The [importer](scripts/twitter.py) downloads about 82 MB once, verifies both SHA-256 digests, and keeps the raw and converted files under the ignored `build/twitter/` directory. Use `--prepare-only` to stop after conversion. A full run replaces the CSV, JSON and dashboard report. Refresh the dashboard to see the results. The seed field is a placeholder of zero for recorded traces.
+
+The importer keeps all GET and GETS requests, including reads with zero value size. It orders requests by timestamp in seconds, preserves file order within each second, and assigns a distinct integer to each anonymized key within its cluster. Each cluster starts cold and runs separately at 256, 1,024, 4,096, 16,384 and 65,536 entries. Each result uses three repetitions on Windows with GCC 14.2 and `-O2`. Counts are per replay. Timing is the median of the three mean times.
+
+These are simulated hit rates on two real request streams. The replay omits writes, invalidations, object sizes, TTLs, client identity and elapsed time between requests. Every miss inserts one equal-sized entry. The results describe these samples only and do not estimate Twitter's live cache performance.
+
+**Attribution** — Twitter, [Anonymized Cache Request Traces from Twitter Production](https://github.com/twitter/cache-trace/tree/1c503676d6972d4394a360e09162149a6c00f516/samples/2020Mar), samples `cluster017` and `cluster052`, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Filtering, key remapping, ordering and aggregation are described above. See also [Yang, Yue and Vinayak, OSDI 2020](https://www.usenix.org/conference/osdi20/presentation/yang).
 
 ## Reproduce an experiment
 
@@ -116,4 +154,4 @@ For a clean MinGW build, add `-G "MinGW Makefiles"` to the configure command. To
 
 ## Scope
 
-CacheForge studies replacement policies in memory. The benchmark excludes TTL and database I/O. The CLI and local dashboard run synthetic experiments. Persistent storage, distributed coordination and production network serving are outside this project's scope.
+CacheForge studies replacement policies in memory with synthetic traces and recorded reads. The benchmark excludes TTL and database I/O. Persistent storage, distributed coordination and production network serving are outside this project's scope.

@@ -64,15 +64,17 @@ dialog{max-width:min(420px,93vw);color:var(--ink)}
 dialog::backdrop{background:#10233366}
 dialog p,dialog label{margin:16px 0}
 .actions{justify-content:flex-end}
-code{background:var(--paper);padding:8px;display:block}
+code{background:var(--paper);padding:8px;display:block;overflow-wrap:anywhere}
+#credit{margin-bottom:7px}
+#credit a{color:inherit}
 #notice{padding:12px;background:#fff0e1;margin-bottom:15px}
-@media(max-width:960px){
+@media(max-width:1130px){
 .intro,.summary{align-items:start;flex-direction:column;gap:14px}
 .summary .spacer{display:none}
 .panels{grid-template-columns:1fr}
 #bars{grid-template-columns:1fr 1fr;gap:20px}
 }
-@media(max-width:620px){
+@media(max-width:760px){
 .navlabel{display:none}
 nav{gap:4px;height:60px}
 .brand{font-size:18px;gap:5px}
@@ -81,6 +83,7 @@ nav button{font-size:12px;padding:0 6px;height:34px}
 nav button svg{display:none}
 .settings{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:10px}
 .settings button{grid-column:span 2}
+.settings label:first-child{grid-column:span 2}
 .settings select{min-width:0;width:100%;padding:0 6px}
 .intro{margin-top:23px}
 article{padding:16px}

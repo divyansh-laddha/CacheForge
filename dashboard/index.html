@@ -6,6 +6,7 @@
 <title>CacheForge · Policy explorer</title>
 <link rel="stylesheet" href="style.css">
 <script defer src="sample.js"></script>
+<script defer src="twitter.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -19,6 +20,7 @@
 <div class="intro"><div><div id="source" class="eyebrow"></div>
 <h1>Policy explorer</h1></div>
 <div class="settings">
+<label>Dataset<select id="dataset"><option value="twitter">Twitter · 2020</option><option value="sample">Synthetic</option></select></label>
 <label>Workload<select id="workload"></select></label>
 <label>Capacity<select id="capacity"></select></label>
 <button class="primary" id="open"><svg width="15" height="15" viewBox="0 0 16 16"><path fill="currentColor" d="M3 1 15 8 3 15z"/></svg>Run benchmark</button>
@@ -36,14 +38,17 @@
 <article class="details"><div class="paneltop"><h2>Policy breakdown</h2><span id="context"></span></div>
 <div class="scroll"><table><thead><tr><th>Policy</th><th>Hits</th><th>Misses</th><th>Evictions</th><th>Hit rate</th><th>Time / req</th><th>Throughput</th></tr></thead><tbody id="rows"></tbody></table></div>
 </article>
-<footer>Each policy starts empty and replays the same trace. Timings use the median of repeated runs. Belady’s offline optimum uses future requests.</footer>
+<footer><p id="credit" hidden>Read-only replay of <a href="https://github.com/twitter/cache-trace">Twitter’s March 2020 samples</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). CacheForge simulates equal-sized entries and omits writes and TTL.</p>
+Each policy starts empty and replays the same trace. Timings use the median of repeated runs. Belady’s offline optimum uses future requests.</footer>
 </main>
 <dialog id="modal"><form id="run">
-<h2>Run benchmark</h2>
-<div id="online"><p>Replay all four workloads at seven capacities using the local C++ executable.</p>
+<h2>Run a synthetic benchmark</h2>
+<div id="online"><p>Replay four generated workloads at seven capacities using the local C++ executable.</p>
 <label>Requests per trace<select name="count"><option>10000</option><option>50000</option><option selected>100000</option><option>250000</option></select></label>
 <label>Random seed<input type="number" name="seed" min="0" max="4294967295" value="42" required></label></div>
 <div id="offline"><p>This report works offline. To generate fresh data, run this command in the project terminal after building CacheForge.</p><code>node dashboard/server.mjs</code><p>Then open <a href="http://127.0.0.1:4173/">the local dashboard</a>. You can also import a CSV exported by the CLI.</p></div>
+<p>To rerun both Twitter samples, use the project terminal, then refresh this page.</p>
+<code>python scripts/twitter.py --binary ./cacheforge.exe</code>
 <p id="status" role="status"></p><div class="actions"><button id="close" type="button">Close</button><button class="primary" id="submit">Run comparison</button></div>
 </form></dialog>
 </body></html>

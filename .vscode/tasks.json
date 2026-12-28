@@ -73,6 +73,15 @@
       "dependsOn": "CacheForge: Build"
     },
     {
+      "label": "CacheForge: Twitter benchmark",
+      "type": "process",
+      "command": "python",
+      "args": ["scripts/twitter.py", "--binary", "./cacheforge.exe"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "dependsOn": "CacheForge: Build"
+    },
+    {
       "label": "CacheForge: Test",
       "type": "process",
       "command": "powershell.exe",

@@ -2,8 +2,10 @@
 const el = id => document.getElementById(id);
 const colors = {FIFO:'#4175cf',LRU:'#e35b20',LFU:'#8151be','Aged LFU':'#09867b',Belady:'#82919b'};
 const policies = Object.keys(colors).slice(0,4);
-const names = {hotspot:'Stable hotspot',shifting:'Shifting hotspot',uniform:'Uniform random',scan:'Scan bursts',custom:'Custom trace'};
+const names = {hotspot:'Stable hotspot',shifting:'Shifting hotspot',uniform:'Uniform random',scan:'Scan bursts',custom:'Custom trace',twitter017:'Cluster 17',twitter052:'Cluster 52'};
 const description = {
+  twitter017:'Twitter cluster 17 · 99,997 unique keys · GET and GETS only.',
+  twitter052:'Twitter cluster 52 · 246,291 unique keys · GET and GETS only.',
   hotspot:'90% of draws target the same 128 keys. The rest sample 4,096 keys.',
   shifting:'The 128 most popular keys change across eight phases.',
   uniform:'All 4,096 keys have equal probability.',
@@ -21,6 +23,7 @@ function parse(text) {
   if (lines.shift() !== header || !lines.length) throw Error('Select a CSV from CacheForge bench.');
   const columns = header.split(',');
   const groups = new Map();
+  const workloads = new Map();
   const records = lines.map(line => {
     const parts = line.split(',');
     const row = {};
@@ -37,14 +40,17 @@ function parse(text) {
         row.optimal_hits < row.hits || row.optimal_hits > row.requests ||
         Math.abs(row.hit_pct - 100*row.hits/row.requests) > .001)
       throw Error('Inconsistent data in the selected report.');
-    const id = row.workload + row.capacity;
+    const settings = [row.seed,row.requests,row.repeats].join(',');
+    if (workloads.has(row.workload) && workloads.get(row.workload) !== settings)
+      throw Error('Inconsistent settings for this workload.');
+    workloads.set(row.workload,settings);
+    const id = row.workload + ':' + row.capacity;
     if (!groups.has(id)) groups.set(id,new Set());
     if (groups.get(id).has(row.policy)) throw Error('Duplicate policy row.');
     groups.get(id).add(row.policy);
     return row;
   });
-  if ([...groups.values()].some(group => group.size !== 4) ||
-      records.some(r => ['seed','requests','repeats'].some(k => r[k] !== records[0][k])))
+  if ([...groups.values()].some(group => group.size !== 4))
     throw Error('Use one complete benchmark report.');
   return records;
 }
@@ -55,6 +61,16 @@ function load(text, source) {
   csv = text;
   const current = el('workload').value || 'shifting';
   const workloads = [...new Set(rows.map(r => r.workload))];
+  if (source !== 'Recorded benchmark') {
+    let option=el('dataset').querySelector('option[value="latest"]');
+    if (!option) {
+      option = new Option('', 'latest');
+      el('dataset').add(option);
+    }
+    option.text = source;
+    el('dataset').value = 'latest';
+    latest = {text, source};
+  }
   el('workload').replaceChildren(...workloads.map(w => new Option(names[w], w)));
   if (workloads.includes(current)) el('workload').value = current;
   el('source').textContent = source;
@@ -64,7 +80,7 @@ function load(text, source) {
 }
 
 function chooseWorkload() {
-  const old = +el('capacity').value || 256;
+  const old = +el('capacity').value || (el('workload').value.startsWith('twitter') ? 4096 : 256);
   capacities = [...new Set(data.filter(r=>r.workload===el('workload').value).map(r=>r.capacity))].sort((a,b)=>a-b);
   el('capacity').replaceChildren(...capacities.map(c=>new Option(fmt(c)+' entries', c)));
   if (capacities.includes(old)) el('capacity').value = old;
@@ -77,7 +93,9 @@ function render() {
   const top = rows[0], optimal = top.optimal_hits * 100/top.requests;
   const winners = rows.filter(r => r.hits === top.hits).map(r => r.policy);
   el('description').textContent = description[work];
-  el('params').textContent = fmt(top.requests)+' requests'+(work==='custom'?'':'   ·   Seed '+top.seed)+'   ·   '+top.repeats+' runs';
+  const twitter = work.startsWith('twitter');
+  el('credit').hidden = !twitter;
+  el('params').textContent = fmt(top.requests)+' requests'+(work==='custom'||twitter?'':'   ·   Seed '+top.seed)+'   ·   '+top.repeats+' runs';
   el('heading').textContent = 'Hit rate at '+fmt(cap)+' entries';
   el('bars').innerHTML = rows.map(r=>`<div><div class="barhead"><span>${r.policy}</span><span>${pct(r.hit_pct)}</span></div><div class="track"><div style="--c:${colors[r.policy]};width:${r.hit_pct}%"></div></div></div>`).join('');
   el('noteTitle').textContent = winners.length===1 ? top.policy+' leads on hit rate' : 'Tie for highest hit rate';
@@ -173,5 +191,12 @@ el('run').onsubmit=async e=>{
   } catch(err){el('status').textContent=err.message;}
   finally {el('submit').disabled=false;}
 };
-load(window.sample,'Recorded benchmark');
+let latest;
+el('dataset').onchange=()=>{
+  const id=el('dataset').value;
+  el('capacity').replaceChildren();
+  if (id==='latest') load(latest.text,latest.source);
+  else load(id==='twitter' ? window.twitterReport : window.sample,'Recorded benchmark');
+};
+el('dataset').onchange();
 window.addEventListener('resize',chart);
