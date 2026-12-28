@@ -1,0 +1,91 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "CacheForge: Build",
+      "type": "process",
+      "command": "g++",
+      "args": [
+        "-std=c++17",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-pedantic",
+        "-pthread",
+        "-Iinclude",
+        "src/main.cpp",
+        "-o",
+        "cacheforge.exe"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": "$gcc",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "CacheForge: Demo",
+      "type": "process",
+      "command": "${workspaceFolder}/cacheforge.exe",
+      "args": [
+        "demo"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "dependsOn": "CacheForge: Build"
+    },
+    {
+      "label": "CacheForge: Dashboard",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "dashboard/server.mjs",
+        "${workspaceFolder}/cacheforge.exe"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "dependsOn": "CacheForge: Build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "CacheForge: Benchmark CSV",
+      "type": "process",
+      "command": "${workspaceFolder}/cacheforge.exe",
+      "args": [
+        "bench",
+        "--out",
+        "results.csv"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "dependsOn": "CacheForge: Build"
+    },
+    {
+      "label": "CacheForge: Test",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-Command",
+        "& ./scripts/test.ps1"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "group": "test"
+    }
+  ]
+}

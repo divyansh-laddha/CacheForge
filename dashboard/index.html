@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CacheForge · Policy explorer</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="sample.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><nav>
+<div class="brand"><svg width="32" height="34" viewBox="0 0 32 34" aria-hidden="true"><path fill="#e34e18" d="M16 1 32 9 16 17 0 9z"/><path fill="#f28854" d="M0 14 16 22 32 14V19L16 27 0 19z"/><path fill="#faaf85" d="M0 22 16 30 32 22V26L16 34 0 26z"/></svg>CacheForge</div>
+<span class="navlabel">Benchmark lab</span><span class="spacer"></span>
+<button id="import">Import CSV</button><input id="file" type="file" accept=".csv" hidden>
+<button id="export"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5"><path d="M8 1v9m-4-4 4 4 4-4M2 10v4h12v-4"/></svg>Export CSV</button>
+</nav></header>
+<main>
+<div class="intro"><div><div id="source" class="eyebrow"></div>
+<h1>Policy explorer</h1></div>
+<div class="settings">
+<label>Workload<select id="workload"></select></label>
+<label>Capacity<select id="capacity"></select></label>
+<button class="primary" id="open"><svg width="15" height="15" viewBox="0 0 16 16"><path fill="currentColor" d="M3 1 15 8 3 15z"/></svg>Run benchmark</button>
+</div></div>
+<p id="notice" role="status" hidden></p>
+<div class="summary"><span id="description"></span><span class="spacer"></span><span id="params"></span></div>
+<section class="panels">
+<article><div class="paneltop"><h2>Capacity curve</h2>
+<select aria-label="Chart metric" id="metric"><option value="hit_pct">Hit rate (%)</option><option value="mean_ns">Time (ns/req)</option><option value="req_s">Throughput (M/s)</option><option value="evictions">Evictions</option></select></div>
+<div class="legend" id="legend"></div>
+<div id="chart"></div><div class="axis">Capacity in entries · Select a point to inspect</div></article>
+<article class="side"><h2 id="heading"></h2><div id="bars"></div>
+<div class="note"><b id="noteTitle"></b><p id="noteBody"></p></div></article>
+</section>
+<article class="details"><div class="paneltop"><h2>Policy breakdown</h2><span id="context"></span></div>
+<div class="scroll"><table><thead><tr><th>Policy</th><th>Hits</th><th>Misses</th><th>Evictions</th><th>Hit rate</th><th>Time / req</th><th>Throughput</th></tr></thead><tbody id="rows"></tbody></table></div>
+</article>
+<footer>Each policy starts empty and replays the same trace. Timings use the median of repeated runs. Belady’s offline optimum uses future requests.</footer>
+</main>
+<dialog id="modal"><form id="run">
+<h2>Run benchmark</h2>
+<div id="online"><p>Replay all four workloads at seven capacities using the local C++ executable.</p>
+<label>Requests per trace<select name="count"><option>10000</option><option>50000</option><option selected>100000</option><option>250000</option></select></label>
+<label>Random seed<input type="number" name="seed" min="0" max="4294967295" value="42" required></label></div>
+<div id="offline"><p>This report works offline. To generate fresh data, run this command in the project terminal after building CacheForge.</p><code>node dashboard/server.mjs</code><p>Then open <a href="http://127.0.0.1:4173/">the local dashboard</a>. You can also import a CSV exported by the CLI.</p></div>
+<p id="status" role="status"></p><div class="actions"><button id="close" type="button">Close</button><button class="primary" id="submit">Run comparison</button></div>
+</form></dialog>
+</body></html>
